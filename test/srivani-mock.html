@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><script>
+// Stub of the chrome extension API for local testing.
+window.chrome = { storage: { local: { get: (k, cb) => cb({ settings: {
+  enabled: true, autoContinue: true, pickDateSlot: true, activeGroupId: "fam",
+  groups: [{ id: "fam", name: "Family", pilgrims: [
+    { name: "Test Pilgrim One", age: "33", gender: "Male", idType: "Aadhaar", idNumber: "123412341234" },
+    { name: "Test Pilgrim Two", age: "30", gender: "Female", idType: "Passport", idNumber: "P1234567" } ] }],
+  contact: { email: "test@example.com", mobile: "9999999999", city: "Bengaluru", state: "Karnataka", pincode: "560001", country: "India" },
+  preferences: { dates: ["2026-12-19", "2026-12-20"], slots: ["09:00", "10:00"] }, customSelectors: "" } }), set: (o, cb) => cb && cb() } ,
+  onChanged: { addListener(){} } }, runtime: { id: "test", onMessage: { addListener(){} } } };
+</script></head><body>
+<h2>Pilgrim Details for TTD Break Darshan</h2>
+<table border=1><tr><td>S.No.</td><td>Name (As per ID Proof) *</td><td>Age *</td><td>Gender *</td><td>ID Proof Type *</td><td>ID Proof Number *</td></tr><tr><td>1</td><td><input type="text" ng-model="p.name0"></td><td><input type="text" ng-model="p.a0"></td>
+<td><select ng-model="p.g0"><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select></td>
+<td><select ng-model="p.t0"><option value="?">Select</option><option value="1">AADHAR CARD</option><option value="2">PASSPORT</option><option value="3">VOTER ID</option></select></td>
+<td><input type="text" placeholder="Enter ID Card Number"></td></tr><tr><td>2</td><td><input type="text" ng-model="p.name1"></td><td><input type="text" ng-model="p.a1"></td>
+<td><select ng-model="p.g1"><option value="">Select</option><option value="M">Male</option><option value="F">Female</option></select></td>
+<td><select ng-model="p.t1"><option value="?">Select</option><option value="1">AADHAR CARD</option><option value="2">PASSPORT</option><option value="3">VOTER ID</option></select></td>
+<td><input type="text" placeholder="Enter ID Card Number"></td></tr></table>
+<img alt="captcha"><input id="txtInput" placeholder="Enter Captcha"> <button>Reset</button> <button id="cont">Continue</button>
+<script>window.clicked=0;document.getElementById("cont").onclick=()=>window.clicked++;</script>
+<script src="../defaults.js"></script><script src="../content.js"></script></body></html>

@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "Pilgrim Autofill for TTD (Unofficial)",
+  "version": "1.6.0",
+  "description": "Unofficial helper for TTD bookings: fills your saved pilgrim details, copy panel, and alerts for new TTD announcements.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "scripting",
+    "sidePanel",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "*://*.ttdevasthanams.ap.gov.in/*",
+    "*://*.tirupatibalaji.ap.gov.in/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.ttdevasthanams.ap.gov.in/*",
+        "*://*.tirupatibalaji.ap.gov.in/*"
+      ],
+      "js": [
+        "defaults.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Pilgrim Autofill for TTD (Unofficial)",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "options_page": "options.html",
+  "commands": {
+    "fill-now": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fill the TTD form now"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "side_panel": {
+    "default_path": "copy.html"
+  },
+  "minimum_chrome_version": "116",
+  "short_name": "TTD Autofill",
+  "homepage_url": "https://github.com/karthik011192/ttd-booking-autofill"
+}

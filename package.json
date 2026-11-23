@@ -1,0 +1,15 @@
+{
+  "name": "ttd-booking-autofill",
+  "version": "1.6.0",
+  "private": true,
+  "description": "Unofficial Chrome extension that fills saved pilgrim details on TTD booking forms and alerts you to TTD announcements.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node test/run.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.4 -apple-system, system-ui, sans-serif; width: 260px; margin: 0; padding: 14px; color: #1d1d1f; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  label { display: block; font-size: 11px; color: #6e6e73; margin: 10px 0 4px; }
+  select, button { font: inherit; width: 100%; padding: 7px; border-radius: 6px; border: 1px solid #d2d2d7; background: #fff; }
+  button.primary { background: #b4530a; color: #fff; border-color: #b4530a; margin-top: 12px; cursor: pointer; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .check input { margin: 0; }
+  #who { color: #6e6e73; font-size: 12px; margin-top: 6px; }
+  a { display: block; margin-top: 12px; color: #b4530a; font-size: 12px; text-align: center; }
+  body { width: 340px; }
+  .ann-head { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid #e5e5ea; }
+  .ann-head button { width: auto; padding: 2px 8px; }
+  #annMeta { font-size: 11px; color: #6e6e73; margin: 2px 0 6px; }
+  #ann { max-height: 260px; overflow-y: auto; }
+  .item { display: block; text-align: left; margin: 0 0 6px; padding: 7px 8px; border: 1px solid #e5e5ea; border-radius: 6px; color: #1d1d1f; text-decoration: none; font-size: 12px; }
+  .item b { display: block; font-size: 12px; margin-bottom: 2px; }
+  .item.new { border-color: #b4530a; background: #fff7f0; }
+  .item .opens { color: #b4530a; font-weight: 600; margin-top: 3px; }
+  #msg { margin-top: 8px; font-size: 12px; color: #6e6e73; min-height: 16px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>Pilgrim Autofill <span style="font-weight:400;color:#6e6e73;font-size:11px">unofficial</span></h1>
+  <label>Booking for</label>
+  <select id="group"></select>
+  <div id="who"></div>
+  <div class="check"><input type="checkbox" id="enabled"><span>Auto-fill on page load</span></div>
+  <button class="primary" id="fill">Fill now (Alt+Shift+F)</button>
+  <button id="copyPanel" style="margin-top:6px">Open copy panel</button>
+  <div id="msg"></div>
+  <button id="debug" style="margin-top:6px;font-size:12px">Copy debug info</button>
+  <a href="#" id="options">Edit pilgrims and settings</a>
+  <div class="ann-head"><b>TTD announcements</b><button id="refresh" title="Check now">↻</button></div>
+  <div id="annMeta"></div>
+  <div id="ann"></div>
+  <script src="defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

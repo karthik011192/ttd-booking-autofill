@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mock TTD</title>
+<style>body{font:14px sans-serif;padding:20px} .day{display:inline-block;width:30px;padding:4px;border:1px solid #ccc;margin:2px;cursor:pointer}.day.disabled{color:#bbb}.sel{background:#fd0}.form-group{margin:6px 0}</style>
+<script>
+// Stub of the chrome extension API for local testing.
+window.chrome = { storage: { local: { get: (k, cb) => cb({ settings: {
+  enabled: true, autoContinue: true, pickDateSlot: true, activeGroupId: "fam",
+  groups: [{ id: "fam", name: "Family", pilgrims: [
+    { name: "Test Pilgrim One", age: "33", gender: "Male", idType: "Aadhaar", idNumber: "123412341234" },
+    { name: "Test Pilgrim Two", age: "30", gender: "Female", idType: "Passport", idNumber: "P1234567" } ] }],
+  contact: { email: "test@example.com", mobile: "9999999999", city: "Bengaluru", state: "Karnataka", pincode: "560001", country: "India" },
+  preferences: { dates: ["2026-12-19", "2026-12-20"], slots: ["09:00", "10:00"] }, customSelectors: "" } }), set: (o, cb) => cb && cb() } ,
+  onChanged: { addListener(){} } }, runtime: { id: "test", onMessage: { addListener(){} } } };
+</script></head><body>
+<div class="form-group"><label for="rej">Full Name</label><input id="rej"></div><div id="step1">
+  <h2>Select date</h2>
+  <div class="calendar"><b>December 2026</b><br>
+    <span class="day disabled" aria-label="19 December 2026" aria-disabled="true">19</span>
+    <span class="day" aria-label="20 December 2026">20</span>
+    <span class="day" aria-label="21 December 2026">21</span>
+  </div>
+  <div id="slots"></div>
+  <button id="cont1" disabled>Continue</button>
+</div>
+<div id="step2" style="display:none">
+  <h2>Pilgrim details</h2>
+  <div id="pilgrims"></div>
+  <div class="form-group"><label for="em">Email ID</label><input id="em" required></div>
+  <div class="form-group"><label for="mob">Mobile Number</label><input id="mob" required></div>
+  <div class="form-group"><label for="ct">City</label><input id="ct"></div>
+  <div class="form-group"><label for="cap">Enter Captcha</label><input id="cap"> <img alt="captcha" src="data:,">
+  <button>Continue</button></div>
+</div>
+<script>
+const log = [];
+document.querySelectorAll(".day").forEach(d => d.onclick = () => {
+  if (d.classList.contains("disabled")) { log.push("clicked disabled day!"); return; }
+  document.querySelectorAll(".day").forEach(x => x.classList.remove("sel")); d.classList.add("sel");
+  log.push("date " + d.textContent);
+  document.getElementById("slots").innerHTML = '<button class="slot" disabled>09:00 - 10:00 (Full)</button> <button class="slot" id="s10">10:00 - 11:00</button>';
+  document.getElementById("s10").onclick = () => { log.push("slot 10"); document.getElementById("cont1").disabled = false; };
+});
+document.getElementById("cont1").onclick = () => {
+  log.push("continue1");
+  document.getElementById("step1").style.display = "none";
+  document.getElementById("step2").style.display = "block";
+  let h = "";
+  for (let i = 0; i < 2; i++) h += `<fieldset><legend>Pilgrim ${i+1}</legend>
+    <div class="form-group"><label for="n${i}">Full Name</label><input id="n${i}" formcontrolname="name"></div>
+    <div class="form-group"><label for="a${i}">Age</label><input id="a${i}" type="number"></div>
+    <div class="form-group"><label for="g${i}">Gender</label><select id="g${i}"><option>Select</option><option value="M">Male</option><option value="F">Female</option></select></div>
+    <div class="form-group"><label for="t${i}">Photo ID Proof</label><select id="t${i}"><option value="">--Select--</option><option>AADHAAR CARD</option><option>PASSPORT</option><option>VOTER ID</option></select></div>
+    <div class="form-group"><label for="i${i}">ID Proof Number</label><input id="i${i}"></div></fieldset>`;
+  document.getElementById("pilgrims").innerHTML = h;
+};
+</script>
+<script src="../defaults.js"></script>
+<script src="../content.js"></script>
+<script>let tries=0;const r=document.getElementById("rej");r.addEventListener("input",()=>{tries++;setTimeout(()=>{r.value="";r.parentElement.append(document.createElement("i"));},50)});window.rejTries=()=>tries;</script></body></html>
