@@ -56,6 +56,7 @@ const panel = await shoot("copy.html", { width: 380, height: 700 }, async (pg) =
 });
 const popup = await shoot("popup.html", { width: 368, height: 640 });
 const options = await shoot("options.html", { width: 1000, height: 700 }, (pg) => pg.evaluate(() => scrollTo(0, 230)));
+const alertsOpts = await shoot("options.html", { width: 1000, height: 560 }, (pg) => pg.evaluate(() => [...document.querySelectorAll("h2")].find((h) => /Announcement/.test(h.textContent)).scrollIntoView({ block: "start" })));
 
 // Each screenshot: a short headline beside the real UI, on a warm background.
 const frame = (title, sub, img, w) => `<!doctype html><html><head><style>
@@ -92,6 +93,13 @@ await render("screenshot-2-alerts.png", frame("Know when booking opens",
   "Get a desktop alert when TTD posts a new announcement, and a reminder shortly before a quota is released.", popup, 368));
 await render("screenshot-3-pilgrims.png", frame("Save each group once",
   "Keep pilgrim groups like Family and Parents. On TTD's online services portal, empty fields fill in for you. You still type the CAPTCHA and press every button.", options, 640));
+
+await render("screenshot-4-alert-settings.png", frame("Follow only what you book",
+  "Pick the topics you care about, like special entry darshan, accommodation or Srivani, how often to check, and how early to be reminded.", alertsOpts, 640));
+const controlList = `<ul style="font-size:21px;line-height:1.75;color:#5d4634;padding-left:24px">
+  <li>Never clicks Continue, Submit, Book, Pay or Get OTP</li><li>Never reads or fills CAPTCHA, OTP, card or UPI fields</li>
+  <li>Fills only when you click Fill now</li><li>Your details stay on your computer</li></ul>`;
+await render("screenshot-5-control.png", frame("You stay in control", "", popup, 368).replace("<p></p>", controlList));
 
 const icon = "data:image/png;base64," + fs.readFileSync(path.join(root, "icon128.png")).toString("base64");
 await render("promo-small-440x280.png", `<!doctype html><html><head><style>
