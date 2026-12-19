@@ -89,7 +89,7 @@ $("debug").onclick = async () => {
     const info = await chrome.tabs.sendMessage(tab.id, { type: "ttd-debug" }, { frameId: 0 });
     if (!info) throw new Error("no answer from the page");
     await navigator.clipboard.writeText(JSON.stringify(info, null, 1));
-    $("msg").textContent = "Copied. Paste it to Claude.";
+    $("msg").textContent = "Copied. Paste it into a GitHub issue.";
   } catch (e) {
     $("msg").textContent = "Couldn't read this page: " + (e.message || e);
   }

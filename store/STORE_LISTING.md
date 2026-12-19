@@ -4,7 +4,7 @@ Copy each block into the matching field in the [Chrome Web Store Developer Dashb
 
 ## Package
 
-Upload `dist/ttd-booking-autofill-1.6.0.zip` (make it with `npm run build`).
+Upload `dist/ttd-booking-autofill-1.6.1.zip` (make it with `npm run build`).
 
 ## Store listing tab
 
@@ -76,7 +76,7 @@ Helps a user fill their own saved pilgrim and contact details into TTD (Tirumala
 **Remote code:** No, I am not using remote code.
 
 **Data usage:**
-- Tick **Personally identifiable information** (names, ID numbers) and **Personal communications**: leave unticked. Tick **Location** only if asked about city/state/pincode (the extension stores them locally).
+- Tick **Personally identifiable information** (names, ages, ID numbers, email, mobile, address). Leave everything else unticked, including Personal communications and Location.
 - Then tick all three certifications: not sold to third parties, not used for unrelated purposes, not used for creditworthiness or lending.
 
 The data is stored locally and never transmitted, but the dashboard asks what the extension *handles*, so declaring it is the safe answer.

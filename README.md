@@ -12,7 +12,7 @@ A small Chrome extension for people who book with Tirumala Tirupati Devasthanams
 
 | Site | What the extension does |
 | --- | --- |
-| `tirupatibalaji.ap.gov.in` (online services portal, e.g. Srivani Break Darshan pilgrim details) | Fills empty fields automatically |
+| `tirupatibalaji.ap.gov.in` (online services portal, e.g. Srivani Break Darshan pilgrim details) | Fills empty fields when you click Fill now |
 | `ttdevasthanams.ap.gov.in` (main booking site: ₹300 darshan, rooms, sevas, Seva e-DIP) | Doesn't fill. Its forms ignore input that isn't typed by a person, so use the copy panel |
 
 ### Why the main site isn't filled
@@ -52,7 +52,7 @@ Pick the group you're booking for from the popup before you start.
 
 ## Using it
 
-- **Online services portal:** open the pilgrim details page. Empty fields fill in as the page appears; then type the CAPTCHA and continue yourself. **Fill now** (or Alt+Shift+F) fills on demand.
+- **Online services portal:** open the pilgrim details page. Click **Fill now** (or press Alt+Shift+F) and empty fields fill in; then type the CAPTCHA and continue yourself. If you want it to fill as soon as the page appears, turn on "Also fill when the page loads" in the popup.
 - **Main booking site:** click the extension icon, then **Open copy panel**. It stays beside the page. Click a detail to copy it, then paste it into the form. Gender and ID type are dropdowns on TTD's form, so pick those there. ID numbers show only the last 4 digits, but the full number is copied.
 - **Alerts:** every 30 minutes the extension reads TTD's public "Latest updates" feed. New or changed announcements that match your topics show a desktop notification. On macOS, allow notifications for Chrome in System Settings → Notifications.
 

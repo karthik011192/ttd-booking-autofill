@@ -1,6 +1,6 @@
 // Shared default settings. Loaded by the content script, popup and options page.
 var TTD_DEFAULTS = {
-  enabled: true,          // fill automatically when a TTD form appears
+  enabled: false,         // fill only when you click Fill now (opt in to fill on page load)
   activeGroupId: "family",
   groups: [
     {
