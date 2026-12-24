@@ -9,6 +9,8 @@ A small Chrome extension for people who book with Tirumala Tirupati Devasthanams
 
 > **Not affiliated with, endorsed by, or connected to TTD.** It only helps you fill forms. You log in, type the CAPTCHA and OTP, and press every button yourself.
 
+![The copy panel with guided paste turned on](store/screenshot-1-copy-panel.png)
+
 ## Where filling works
 
 | Site | What the extension does |
