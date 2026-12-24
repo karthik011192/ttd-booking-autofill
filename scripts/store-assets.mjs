@@ -29,9 +29,9 @@ await p.evaluate((future) => chrome.storage.local.set({
   settings: { ...TTD_DEFAULTS, activeGroupId: "fam",
     groups: [
       { id: "fam", name: "Family", pilgrims: [
-        { name: "Ananya Rao", age: "34", dob: "", gender: "Female", idType: "Aadhaar", idNumber: "482915736204" },
+        { name: "Ananya Rao", age: "34", dob: "", gender: "Female", idType: "Aadhaar", idNumber: "999941057058" },
         { name: "Vikram Rao", age: "37", dob: "", gender: "Male", idType: "Passport", idNumber: "Z4821937" }] },
-      { id: "par", name: "Parents", pilgrims: [{ name: "Lakshmi Rao", age: "64", dob: "", gender: "Female", idType: "Aadhaar", idNumber: "731846295013" }] }],
+      { id: "par", name: "Parents", pilgrims: [{ name: "Lakshmi Rao", age: "64", dob: "", gender: "Female", idType: "Aadhaar", idNumber: "999971658847" }] }],
     contact: { ...TTD_DEFAULTS.contact, email: "ananya.rao@example.com", mobile: "9876543210", state: "Karnataka", city: "Bengaluru", pincode: "560034", country: "India" } },
   announce: { seen: {}, unread: ["a1", "a2"], lastChecked: Date.now() - 4 * 60000, error: null, items: [
     { id: "a1", title: "Special Entry Darshan", text: "Special Entry Darshan (Rs.300) tickets for February-2027 will be available for booking from " + future.date + " at 10:00 AM.", link: "#", opensAt: future.sed },
@@ -53,6 +53,8 @@ const shoot = async (file, size, prep) => {
 const panel = await shoot("copy.html", { width: 380, height: 700 }, async (pg) => {
   await pg.click("button[aria-label='Copy Email address']");
   await pg.locator("button[aria-label='Copy Name']").first().click();
+  await pg.check("#guided");
+  await pg.waitForTimeout(200);
 });
 const popup = await shoot("popup.html", { width: 368, height: 640 });
 const options = await shoot("options.html", { width: 1000, height: 700 }, (pg) => pg.evaluate(() => scrollTo(0, 230)));
@@ -87,8 +89,8 @@ const render = async (name, html, size = { width: 1280, height: 800 }) => {
   console.log("wrote", path.relative(root, file));
 };
 
-await render("screenshot-1-copy-panel.png", frame("Copy your details in one click",
-  "The copy panel sits beside the TTD page. Click a name, age or ID number, then paste it into the form. ID numbers show only the last 4 digits.", panel, 380));
+await render("screenshot-1-copy-panel.png", frame("Click a box, then paste",
+  "Turn on guided paste and click a box on TTD's booking form. The right detail is copied for you, ready to paste. ID numbers show only the last 4 digits.", panel, 380));
 await render("screenshot-2-alerts.png", frame("Know when booking opens",
   "Get a desktop alert when TTD posts a new announcement, and a reminder shortly before a quota is released.", popup, 368));
 await render("screenshot-3-pilgrims.png", frame("Save each group once",
@@ -109,6 +111,6 @@ await render("promo-small-440x280.png", `<!doctype html><html><head><style>
   img { width: 64px; height: 64px; margin-bottom: 18px; }
   h1 { font-size: 28px; line-height: 1.15; margin-bottom: 8px; }
   p { font-size: 15px; color: #5d4634; }
-</style></head><body><img src="${icon}"><h1>Pilgrim Autofill for TTD</h1><p>Fill details, copy in one click, get booking alerts.</p></body></html>`, { width: 440, height: 280 });
+</style></head><body><img src="${icon}"><h1>Pilgrim Autofill for TTD</h1><p>Guided paste, saved details, booking alerts.</p></body></html>`, { width: 440, height: 280 });
 
 await ctx.close();

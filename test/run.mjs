@@ -1,9 +1,18 @@
 // Runs every check against local mock pages in headless Chromium. Usage: npm test
+// The two halves don't depend on each other, so they run side by side: "pages" (1-6) and "extension" (7-9).
 import { chromium } from "playwright";
+import { spawn } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
+
+const PART = process.argv[2];
+if (!PART) {
+  const codes = await Promise.all(["pages", "extension"].map((part) => new Promise((done) =>
+    spawn(process.execPath, [fileURLToPath(import.meta.url), part], { stdio: "inherit" }).on("close", done))));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const page = (name) => "file://" + path.join(ROOT, "test", name);
@@ -19,6 +28,7 @@ const FILLED = JSON.stringify([
   ["Test Pilgrim Two", "30", "Female", "PASSPORT", "P1234567"]
 ]);
 
+if (PART === "pages") {
 const browser = await chromium.launch();
 const fresh = async (url, wait = 0) => {
   const p = await browser.newPage();
@@ -54,17 +64,17 @@ const fresh = async (url, wait = 0) => {
 }
 
 // 2. Table forms like the Srivani page, in several shapes.
-for (const [file, label] of [
+await Promise.all([
   ["srivani-mock.html", "labels only in the table header"],
   ["srivani-split-mock.html", "header in a separate table, extension loaded twice"],
   ["srivani-late-mock.html", "ID type options load late"],
   ["srivani-widget-mock.html", "ID type hidden behind a styled dropdown"]
-]) {
+].map(async ([file, label]) => {
   const p = await fresh(page(file), 7000);
   check(`table form: ${label}`, JSON.stringify(await rows(p)) === FILLED, JSON.stringify(await rows(p)));
   check(`table form: Continue never clicked (${label})`, (await p.evaluate(() => window.clicked || 0)) === 0);
   await p.close();
-}
+}));
 
 // 3. Debug snapshot answers and describes the dropdown.
 {
@@ -137,9 +147,10 @@ for (const [file, label] of [
   await ctx.close();
 }
 await browser.close();
+}
 
 // 7. Copy panel, popup and options, with the real extension loaded.
-{
+if (PART === "extension") {
   // Test copy of the extension that may also read the clipboard, to check what was copied.
   const ext = fs.mkdtempSync(path.join(os.tmpdir(), "ttd-ext-"));
   for (const f of fs.readdirSync(ROOT)) if (/\.(js|html|png|json)$/.test(f) && f !== "package.json" && f !== "package-lock.json") fs.copyFileSync(path.join(ROOT, f), path.join(ext, f));
@@ -195,9 +206,102 @@ await browser.close();
   await options.waitForTimeout(300);
   check("options: saves", (await options.locator("#status").innerText()).includes("Saved"));
   check("options: no preferred dates section", !(await options.locator("body").innerText()).includes("Preferred dates"));
+
+  // 8. Guided paste on the main booking site: you click and paste, the extension only readies the clipboard.
+  await ctx.route("https://ttdevasthanams.ap.gov.in/**", (r) => new URL(r.request().url()).pathname === "/test/ttd-main-mock.html"
+    ? r.fulfill({ body: fs.readFileSync(path.join(ROOT, "test/ttd-main-mock.html")), contentType: "text/html" }) : r.abort());
+  await panel.selectOption("#group", "a");
+  const ttd = await ctx.newPage();
+  ttd.on("pageerror", (e) => errors.push(`main site: ${e.message}`));
+  await ttd.goto("https://ttdevasthanams.ap.gov.in/test/ttd-main-mock.html");
+  const box = (name, i = 0) => ttd.locator(`input[name=${name}]`).nth(i);
+  const said = () => ttd.evaluate(() => document.getElementById("ttd-autofill-toast")?.textContent || "");
+  const setClip = (v) => panel.evaluate((x) => writeClipboard(x), v);
+  const visit = async (loc) => { await ttd.bringToFront(); await loc.click(); await ttd.waitForTimeout(250); };
+  const paste = async (loc) => { await visit(loc); await ttd.keyboard.press("ControlOrMeta+V"); await ttd.waitForTimeout(400); };
+  const readClip = async () => { await panel.bringToFront(); const v = await clip(); await ttd.bringToFront(); return v; };
+
+  await panel.bringToFront();
+  await setClip("mine");
+  await visit(box("fname"));
+  check("guided paste: off until you turn it on", (await readClip()) === "mine");
+  await ttd.locator("h2").first().click();
+
+  await panel.bringToFront();
+  await panel.check("#guided");
+  await panel.waitForTimeout(300);
+  await visit(box("fname"));
+  check("guided paste: clicking a box changes nothing on the page", (await box("fname").inputValue()) === "");
+  check("guided paste: tells you what is ready", (await said()).includes("Pilgrim 1: Name is ready"), await said());
+  await ttd.keyboard.press("ControlOrMeta+V");
+  await ttd.waitForTimeout(400);
+  check("guided paste: your paste is accepted", (await box("fname").inputValue()) === "Test Pilgrim One", await box("fname").inputValue());
+
+  await paste(box("fname", 1));                       // out of order on purpose
+  await paste(box("age", 1));
+  await paste(box("age", 0));
+  await paste(box("emailId"));
+  check("guided paste: right detail in any order", [await box("fname", 1).inputValue(), await box("age", 1).inputValue(), await box("age", 0).inputValue(), await box("emailId").inputValue()].join() === "Test Pilgrim Two,62,33,test@example.com");
+
+  await visit(box("gender", 1));
+  check("guided paste: dropdowns are left for you, with a hint", (await said()).includes("pick Female") && (await box("gender", 1).inputValue()) === "", await said());
+  await ttd.locator("ul:visible li", { hasText: "Female" }).click();
+  await box("photoIdType", 0).click();
+  await ttd.locator("ul:visible li", { hasText: "Aadhaar" }).click();
+  await paste(box("idProofNumber", 0));
+  check("guided paste: full ID number", (await box("idProofNumber", 0).inputValue()) === "111122223333");
+
+  await ttd.locator("h2").first().click();
+  await box("fname", 0).click();
+  await ttd.keyboard.press("Tab");                    // Age 1 already has a value
+  await ttd.keyboard.press("Tab");
+  await ttd.waitForTimeout(250);
+  check("guided paste: works with Tab", (await said()).includes("Pilgrim 1: pick Male"), await said());
+
+  await panel.bringToFront();
+  await setClip("mine");
+  await visit(box("city"));
+  check("guided paste: leaves your clipboard alone on a filled box", (await readClip()) === "mine");
+  await visit(box("captcha"));
+  check("guided paste: ignores the CAPTCHA", (await readClip()) === "mine" && (await box("captcha").inputValue()) === "");
+  await visit(box("fname", 2));
+  check("guided paste: says when there is no such pilgrim", (await said()).includes("No pilgrim 3") && (await readClip()) === "mine", await said());
+  await visit(box("gothram"));
+  check("guided paste: says when a detail isn't saved", (await said()).includes("Gothram isn't saved"), await said());
+  await ttd.evaluate(() => { document.activeElement.blur(); });
+  await ttd.waitForTimeout(1200);
+  await ttd.evaluate(() => { const a = document.querySelectorAll("[name=age]")[1]; a.value = ""; a.focus(); });
+  await ttd.waitForTimeout(300);
+  check("guided paste: ignores boxes the page focuses itself", (await readClip()) === "mine");
+
+  await panel.bringToFront();
+  const doneText = await panel.locator("#details").innerText();
+  check("copy panel: marks what you pasted", (doneText.match(/Pasted/g) || []).length === 6, doneText);
+  const sideEffects = await ttd.evaluate(() => ({ untrusted, clicked, marks: document.querySelectorAll("[data-ttd-filled]").length }));
+  check("guided paste: sends the page nothing", !sideEffects.untrusted && !sideEffects.clicked && !sideEffects.marks, JSON.stringify(sideEffects));
+
+  await ttd.bringToFront();
+  await ttd.keyboard.press("Escape");
+  await panel.waitForTimeout(300);
+  check("guided paste: Esc turns it off", !(await panel.isChecked("#guided")));
+  await panel.evaluate(() => chrome.storage.local.set({ guidedAt: Date.now() - TTD_GUIDED_MS - 1000 }));
+  await panel.waitForTimeout(200);
+  check("guided paste: turns itself off after 2 hours", !(await panel.isChecked("#guided")));
+
+  // 9. Detail checks.
+  const problems = (p, c = {}) => panel.evaluate(([p, c]) => ttdCheckDetails(p, c), [p, c]);
+  const good = { name: "Asha Rao", age: "40", idType: "Aadhaar", idNumber: "999999990019" };
+  check("detail checks: good details pass", !(await problems([good, { name: "Ravi Rao", age: "41", idType: "Passport", idNumber: "Z1234567" }], { email: "a@example.com", mobile: "9876543210", pincode: "560001", country: "India" })).length);
+  check("detail checks: mistyped Aadhaar", (await problems([{ ...good, idNumber: "999999990091" }])).join().includes("mistyped"));
+  check("detail checks: same ID twice", (await problems([good, good])).join().includes("same ID number as pilgrim 1"));
+  check("detail checks: name, age, email, pincode", (await problems([{ ...good, name: "Asha R.", age: "4o" }], { email: "a@b", pincode: "5600", country: "India" })).length === 4);
+  check("detail checks: panel stays quiet when details are fine", !(await panel.isVisible("#problems")));
+  await panel.evaluate(async () => { const s = await ttdLoadSettings(); s.groups[0].pilgrims[0].idNumber = "111122223334"; await ttdSaveSettings(s); });
+  await panel.waitForTimeout(300);
+  check("detail checks: shown in the panel", (await panel.locator("#problems").innerText()).includes("Pilgrim 1: Aadhaar number looks mistyped"));
   check("no errors in extension pages", !errors.length, errors.join("; "));
   await ctx.close();
 }
 
-console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
+console.log(failures ? `\n${PART}: ${failures} check(s) failed` : `\n${PART}: all checks passed`);
 process.exit(failures ? 1 : 0);

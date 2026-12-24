@@ -3,8 +3,9 @@
 A small Chrome extension for people who book with Tirumala Tirupati Devasthanams (TTD) often. It:
 
 1. **Fills your saved pilgrim details** (names, ages, gender, ID proof, contact) on TTD's online services portal.
-2. **Gives you a copy panel** for the main booking site, where TTD only accepts input typed by a person. Click a detail to copy it, paste it with Cmd+V.
-3. **Alerts you to new TTD announcements**, and reminds you shortly before a booking window opens.
+2. **Guided paste** for the main booking site, where TTD only accepts input from a person. Click a box and its detail is copied for you; press Cmd+V (Ctrl+V on Windows) to paste it. There is also a copy panel.
+3. **Checks your saved details** for slips such as a mistyped Aadhaar number, before booking day.
+4. **Alerts you to new TTD announcements**, and reminds you shortly before a booking window opens.
 
 > **Not affiliated with, endorsed by, or connected to TTD.** It only helps you fill forms. You log in, type the CAPTCHA and OTP, and press every button yourself.
 
@@ -13,11 +14,11 @@ A small Chrome extension for people who book with Tirumala Tirupati Devasthanams
 | Site | What the extension does |
 | --- | --- |
 | `tirupatibalaji.ap.gov.in` (online services portal, e.g. Srivani Break Darshan pilgrim details) | Fills empty fields when you click Fill now |
-| `ttdevasthanams.ap.gov.in` (main booking site: ₹300 darshan, rooms, sevas, Seva e-DIP) | Doesn't fill. Its forms ignore input that isn't typed by a person, so use the copy panel |
+| `ttdevasthanams.ap.gov.in` (main booking site: ₹300 darshan, rooms, sevas, Seva e-DIP) | Doesn't fill. Its forms ignore input that doesn't come from a person, so use guided paste or the copy panel |
 
 ### Why the main site isn't filled
 
-Browsers mark every keystroke and click with a flag, `isTrusted`, that is `true` only for real user input. TTD's form code ignores changes where it's `false`, which is the case for anything a script produces. This is deliberate on TTD's side, to stop automated booking. The extension respects it and sends nothing to that site.
+Browsers mark every keystroke and click with a flag, `isTrusted`, that is `true` only for real user input. TTD's form code ignores changes where it's `false`, which is the case for anything a script produces. This is deliberate on TTD's side, to stop automated booking. The extension respects it and sends nothing to that site. With guided paste you make every click and every paste yourself; the extension only puts the matching detail on your clipboard.
 
 ## What it never does
 
@@ -53,7 +54,7 @@ Pick the group you're booking for from the popup before you start.
 ## Using it
 
 - **Online services portal:** open the pilgrim details page. Click **Fill now** (or press Alt+Shift+F) and empty fields fill in; then type the CAPTCHA and continue yourself. If you want it to fill as soon as the page appears, turn on "Also fill when the page loads" in the popup.
-- **Main booking site:** click the extension icon, then **Open copy panel**. It stays beside the page. Click a detail to copy it, then paste it into the form. Gender and ID type are dropdowns on TTD's form, so pick those there. ID numbers show only the last 4 digits, but the full number is copied.
+- **Main booking site:** click the extension icon, then **Open copy panel**. It stays beside the page. Turn on **Guided paste**, click an empty box on the form and press Cmd+V (Ctrl+V on Windows), then move to the next box. It turns off after 2 hours, or when you press Esc. You can also click a detail in the panel to copy it. Gender and ID type are dropdowns on TTD's form, so pick those there. ID numbers show only the last 4 digits, but the full number is copied.
 - **Alerts:** every 30 minutes the extension reads TTD's public "Latest updates" feed. New or changed announcements that match your topics show a desktop notification. On macOS, allow notifications for Chrome in System Settings → Notifications.
 
 ## If a field isn't filled
@@ -78,6 +79,7 @@ npm run build   # makes dist/<name>-<version>.zip for the Chrome Web Store
 | --- | --- |
 | `content.js` | Finds and fills form fields on TTD pages |
 | `copy.html`, `copy.js` | The copy panel |
+| `checks.js` | Checks saved details for slips |
 | `announcements.js`, `background.js` | Announcement checks, reminders, keyboard shortcut |
 | `popup.*`, `options.*` | Toolbar popup and settings page |
 | `test/` | Mock TTD pages and the test runner |

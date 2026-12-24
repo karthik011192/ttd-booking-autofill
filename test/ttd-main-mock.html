@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Main booking site mock</title></head><body>
+<!-- Behaves like ttdevasthanams.ap.gov.in: scripted input is put back, lists open and pick only on a real click,
+     and the ID number box is disabled until an ID type is picked. -->
+<h2>General Details</h2>
+<div><input label="Email" name="emailId" id="0"></div>
+<div><input label="City" name="city" id="0" value="Already Here"></div>
+<div><input label="Gothram" name="gothram"></div>
+<h2>Pilgrim Details</h2><div id="rows"></div>
+<div><input name="captcha" placeholder="Enter Captcha"></div>
+<button id="cont">Continue</button>
+<script>
+window.untrusted = 0; window.clicked = 0;
+document.getElementById("cont").onclick = () => clicked++;
+const guard = (el) => { let last = el.value; el.addEventListener("input", (e) => { if (e.isTrusted) last = el.value; else { untrusted++; el.value = last; } }); };
+for (let i = 0; i < 3; i++) {
+  const row = document.createElement("section");
+  row.innerHTML = `<div><input label="Name" name="fname" id="${i}"></div><div><input label="Age" name="age" id="${i}" maxlength="3"></div>
+    <div><input label="Gender" name="gender" id="${i}" readonly><ul hidden><li>Male</li><li>Female</li></ul></div>
+    <div><input label="Photo ID Proof" name="photoIdType" id="${i}" readonly><ul hidden><li>Aadhaar</li><li>Passport</li></ul></div>
+    <div><input label="Photo Id Number" name="idProofNumber" id="${i}" maxlength="12" disabled></div>`;
+  document.getElementById("rows").append(row);
+  row.querySelectorAll("ul").forEach((ul) => {
+    const box = ul.previousElementSibling;
+    box.onclick = (e) => { if (e.isTrusted) ul.hidden = false; };
+    ul.onclick = (e) => { if (!e.isTrusted) return; box.value = e.target.textContent; ul.hidden = true; if (box.name === "photoIdType") row.querySelector("[name=idProofNumber]").disabled = false; };
+  });
+}
+document.querySelectorAll("input").forEach(guard);
+</script></body></html>

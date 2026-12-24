@@ -1,6 +1,7 @@
 // TTD Booking Autofill — content script.
 // Fills empty fields from the saved profile. It never clicks buttons.
 // It never touches CAPTCHA, OTP, password or payment fields.
+// On the main booking site it fills nothing: guided paste only readies the clipboard and you paste.
 (() => {
   // The newest copy on the page takes over; any older copy switches itself off.
   const INSTANCE = Date.now() + ":" + Math.random();
@@ -63,7 +64,9 @@
     if (manualNoticePath === location.pathname) return;
     if (![...document.querySelectorAll("input, select, textarea")].some(visible)) return;
     manualNoticePath = location.pathname;
-    toast("TTD only accepts typed input here. Use Open copy panel in the extension.");
+    toast(ttdGuidedOn(guidedAt)
+      ? `Guided paste is on. Click a box, then press ${TTD_PASTE_KEY}.`
+      : "TTD only accepts typed input here. Use Open copy panel in the extension.");
   }
 
   const PACE_MS = 200;            // pause after each field
@@ -83,6 +86,13 @@
     document.addEventListener(type, (e) => {
       if (!e.isTrusted || dead) return;            // our own synthetic events are not trusted
       if (type === "keydown" && e.key === "Escape") {
+        if (MANUAL_ONLY_SITE) {
+          if (ttdGuidedOn(guidedAt)) {
+            chrome.storage.local.set({ guidedAt: 0 });
+            toast("Guided paste is off. Turn it on again in the copy panel.");
+          }
+          return;
+        }
         paused = true;
         toast("Paused on this page. Click Fill now to resume.");
         return;
@@ -388,6 +398,68 @@
     return filled;
   }
 
+  // ---------- guided paste (main booking site only) ----------
+  // You click a box, the matching saved detail goes onto your clipboard, and you paste it.
+  // This never writes to the page, sends it events, or reads your clipboard.
+  const GUIDE_LABELS = {
+    name: "Name", age: "Age", dob: "Date of birth", gender: "Gender", idType: "Photo ID proof", idNumber: "Photo ID number",
+    email: "Email address", mobile: "Mobile", country: "Country", state: "State", district: "District", city: "City",
+    pincode: "Pincode", address: "Address", gothram: "Gothram", pan: "PAN", donorName: "Donor name"
+  };
+  let guidedAt = 0;
+  let offered = null; // the box whose detail is on the clipboard
+
+  async function guide(el) {
+    offered = null;
+    const kind = classify(el);
+    if (!kind || el.disabled) return;
+    const [scope, field] = kind.split(".");
+    const label = GUIDE_LABELS[field];
+    // Which pilgrim: the position of this box among boxes of the same kind, in page order.
+    const same = [...document.querySelectorAll("input, select, textarea")].filter((x) => visible(x) && classify(x) === kind);
+    const index = scope === "pilgrim" ? same.indexOf(el) : 0;
+    const who = scope === "pilgrim" ? `Pilgrim ${index + 1}: ` : "";
+    if (scope === "pilgrim" && !profile().pilgrims[index]) { toast(`No pilgrim ${index + 1} saved in this group.`); return; }
+    let value = valueFor(kind, index);
+    if (!value) { toast(`${who}${label} isn't saved. Type it yourself.`); return; }
+    if (field === "gender" || field === "idType") { toast(`${who}pick ${value}.`); return; }
+    if (el.readOnly || el.value) return; // already has something in it: leave your clipboard alone
+    if (field === "dob") value = formatDate(value, el);
+    const mine = offered = { el, label: who + label, value: String(value), key: scope === "pilgrim" ? `${activeGroupId()}.${index}.${field}` : kind };
+    try {
+      await navigator.clipboard.writeText(mine.value);
+      if (offered === mine) toast(`${mine.label} is ready. Press ${TTD_PASTE_KEY}.`);
+    } catch {
+      if (offered === mine) { offered = null; toast(`Couldn't copy ${label}. Use the copy panel.`); }
+    }
+  }
+
+  const activeGroupId = () => (settings.groups.find((x) => x.id === settings.activeGroupId) || settings.groups[0])?.id;
+  const guiding = () => MANUAL_ONLY_SITE && !dead && settings && ttdGuidedOn(guidedAt) && !orphaned();
+
+  let movedAt = 0; // your last real click or key press anywhere on the page
+  for (const type of ["mousedown", "touchstart", "keydown"]) {
+    window.addEventListener(type, (e) => { if (e.isTrusted) movedAt = Date.now(); }, { capture: true, passive: true });
+  }
+
+  document.addEventListener("focusin", (e) => {
+    // Only boxes you moved to yourself, by click or Tab, not ones the page focused.
+    if (!guiding() || !e.isTrusted || Date.now() - movedAt > 1000) return;
+    if (e.target.matches?.("input, select, textarea")) guide(e.target);
+  }, true);
+
+  document.addEventListener("paste", (e) => {
+    const done = offered;
+    if (!guiding() || !e.isTrusted || !done || e.target !== done.el) return;
+    setTimeout(() => {
+      if (dead || orphaned()) return;
+      const ok = norm(done.el.value) === norm(done.value);
+      toast(ok ? `${done.label} pasted. Click the next box.` : `Check ${done.label}: the form shows something different.`);
+      // Tells the copy panel which detail is done. The value itself isn't sent.
+      if (ok) chrome.runtime.sendMessage({ type: "ttd-guided-pasted", key: done.key }).catch(() => {});
+    }, 250);
+  }, true);
+
   function focusCaptcha() {
     const box = [...document.querySelectorAll("input")].find((i) => visible(i) && /captcha/i.test(describe(i)) && !i.value);
     // Only when you haven't put the cursor anywhere yourself.
@@ -491,8 +563,10 @@
 
   chrome.storage.onChanged.addListener((changes) => {
     if (dead) return;
-    if (changes.settings) { settings = changes.settings.newValue; schedule(); }
+    if (changes.guidedAt) { guidedAt = changes.guidedAt.newValue || 0; offered = null; manualNoticePath = ""; schedule(); }
+    if (changes.settings) { settings = changes.settings.newValue; offered = null; schedule(); }
   });
 
+  chrome.storage.local.get("guidedAt", (res) => { guidedAt = res.guidedAt || 0; });
   ttdLoadSettings().then((s) => { settings = s; schedule(); });
 })();

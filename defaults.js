@@ -24,6 +24,15 @@ var TTD_DEFAULTS = {
   }
 };
 
+// The paste shortcut to show in messages.
+var TTD_PASTE_KEY = /mac/i.test(navigator.platform || "") ? "Cmd+V" : "Ctrl+V";
+
+// Guided paste is on for two hours after you switch it on, so it can't be left running by accident.
+var TTD_GUIDED_MS = 2 * 60 * 60 * 1000;
+function ttdGuidedOn(guidedAt) {
+  return !!guidedAt && Date.now() - guidedAt < TTD_GUIDED_MS;
+}
+
 function ttdLoadSettings() {
   return new Promise((resolve) => {
     chrome.storage.local.get("settings", (res) => {

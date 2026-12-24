@@ -1,13 +1,14 @@
 // Side panel: shows saved details so you can copy each one and paste it into TTD yourself.
-// It never reads or changes the TTD page.
+// The panel itself never reads or changes the TTD page. Guided paste (content.js) readies the clipboard
+// for the box you click there, and tells this panel which details you have pasted.
 const $ = (id) => document.getElementById(id);
 const CONTACT_ROWS = [
   ["email", "Email address"], ["mobile", "Mobile"], ["country", "Country"], ["state", "State"],
-  ["district", "District"], ["city", "City"], ["pincode", "Pincode"], ["address", "Address"]
+  ["district", "District"], ["city", "City"], ["pincode", "Pincode"], ["address", "Address"], ["gothram", "Gothram"]
 ];
 
 let settings;
-let copied = new Set();
+let copied = new Map(); // row key -> "Copied" or "Pasted"
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -41,7 +42,7 @@ function textBlock(label, shown) {
 
 function copyRow(key, label, value, shown = value) {
   const isDone = copied.has(key);
-  const action = el("span", { className: "action", textContent: isDone ? "Copied" : "Copy" });
+  const action = el("span", { className: "action", textContent: copied.get(key) || "Copy" });
   const row = el("button", {
     type: "button",
     className: "row" + (isDone ? " done" : ""),
@@ -51,10 +52,10 @@ function copyRow(key, label, value, shown = value) {
   row.onclick = async () => {
     try {
       await writeClipboard(value);
-      copied.add(key);
+      copied.set(key, "Copied");
       row.classList.add("done");
       action.textContent = "Copied";
-      $("status").textContent = `${label} copied. Paste it with Cmd+V.`;
+      $("status").textContent = `${label} copied. Paste it with ${TTD_PASTE_KEY}.`;
     } catch {
       $("status").textContent = `Couldn't copy ${label}. Please try again.`;
     }
@@ -89,6 +90,7 @@ function render() {
   }
 
   const pilgrims = (activeGroup()?.pilgrims || []).filter((p) => p.name);
+  renderProblems(pilgrims.length ? ttdCheckDetails(pilgrims, settings.contact) : []);
   pilgrims.forEach((p, i) => {
     const id = `${activeGroup().id}.${i}.`;
     const rows = [copyRow(id + "name", "Name", p.name)];
@@ -107,18 +109,41 @@ function render() {
   $("details").replaceChildren(...sections);
 }
 
+function renderProblems(problems) {
+  const fix = el("button", { type: "button", className: "link", textContent: "Fix in settings" });
+  fix.onclick = () => chrome.runtime.openOptionsPage();
+  $("problems").hidden = !problems.length;
+  $("problems").replaceChildren(
+    el("b", { textContent: "Check before you book" }),
+    el("ul", {}, problems.map((p) => el("li", { textContent: p }))),
+    fix
+  );
+}
+
+$("hint").textContent = `Click a detail to copy it, then paste it into the TTD form with ${TTD_PASTE_KEY}.`;
+$("guidedHint").textContent = `Click a box on TTD and its detail is copied for you. Then press ${TTD_PASTE_KEY}. Turns off after 2 hours, or with Esc.`;
+$("guided").onchange = (e) => chrome.storage.local.set({ guidedAt: e.target.checked ? Date.now() : 0 });
+
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type !== "ttd-guided-pasted") return;
+  copied.set(msg.key, "Pasted");
+  render();
+});
+
 $("group").onchange = (e) => {
   settings.activeGroupId = e.target.value;
-  copied = new Set();
+  copied = new Map();
   $("status").textContent = "Nothing copied yet";
   ttdSaveSettings(settings);
   render();
 };
 
 chrome.storage.onChanged.addListener(async (changes) => {
+  if (changes.guidedAt) $("guided").checked = ttdGuidedOn(changes.guidedAt.newValue);
   if (!changes.settings) return;
   settings = await ttdLoadSettings();
   render();
 });
 
+chrome.storage.local.get("guidedAt", (res) => { $("guided").checked = ttdGuidedOn(res.guidedAt); });
 ttdLoadSettings().then((s) => { settings = s; render(); });

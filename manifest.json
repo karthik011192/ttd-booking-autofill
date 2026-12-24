@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Pilgrim Autofill for TTD (Unofficial)",
-  "version": "1.6.1",
-  "description": "Unofficial helper for TTD bookings: fills your saved pilgrim details, copy panel, and alerts for new TTD announcements.",
+  "version": "1.7.0",
+  "description": "Unofficial helper for TTD bookings: guided paste for your saved pilgrim details, form filling, and booking alerts.",
   "permissions": [
     "storage",
     "alarms",
