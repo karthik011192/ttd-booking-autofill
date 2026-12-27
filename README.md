@@ -33,7 +33,7 @@ Press **Esc** on a page to pause it there until you click **Fill now**.
 
 ## Install
 
-**From the Chrome Web Store:** link coming once it's approved.
+**From the Chrome Web Store:** [Add Pilgrim Autofill for TTD to Chrome](https://chromewebstore.google.com/detail/pilgrim-autofill-for-ttd/naoaonacohaepicmpadmdhamakjplaol).
 
 **From source:**
 
